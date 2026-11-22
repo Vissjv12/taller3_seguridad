@@ -24,7 +24,7 @@ OUT=evidencias/demo-smuggling-$(date +%Y%m%d-%H%M%S).txt
   for c in "EHLO pc2.lab.test" "MAIL FROM:<alguien@otro.test>" "RCPT TO:<pedro@lab.test>" "DATA"; do
     printf '%s\r\n' "$c"; sleep 1
   done
-  printf 'From: <alguien@otro.test>\r\nTo: <pedro@lab.test>\r\nSubject: Correo visible\r\n\r\nTexto legitimo.\r\n'
+  printf 'From: <alguien@otro.test>\r\nTo: <pedro@lab.test>\r\nSubject: Correo visible\r\nMessage-ID: <smuggling-%s@otro.test>\r\nDate: %s\r\n\r\nTexto legitimo.\r\n' "$(date +%s)" "$(date -R)"
   printf '\n.\r\n'      # <-- fin de DATA FALSO (LF en vez de CRLF antes del punto)
   printf 'MAIL FROM:<ventas@otro.test>\r\nRCPT TO:<pedro@lab.test>\r\nDATA\r\n'
   printf 'From: <ventas@otro.test>\r\nTo: <pedro@lab.test>\r\nSubject: Correo de CONTRABANDO\r\n\r\nEste correo no deberia existir.\r\n'

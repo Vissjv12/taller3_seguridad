@@ -303,7 +303,7 @@ f=$OUT/D-smtp-smuggling.txt
   for c in "EHLO pc2.lab.test" "MAIL FROM:<alguien@otro.test>" "RCPT TO:<pedro@lab.test>" "DATA"; do
     printf '%s\r\n' "$c"; sleep 1
   done
-  printf 'From: <alguien@otro.test>\r\nTo: <pedro@lab.test>\r\nSubject: Correo visible %s\r\n\r\nTexto legitimo.\r\n' "$TS"
+  printf 'From: <alguien@otro.test>\r\nTo: <pedro@lab.test>\r\nSubject: Correo visible %s\r\nMessage-ID: <d8-%s@otro.test>\r\nDate: %s\r\n\r\nTexto legitimo.\r\n' "$TS" "$TS" "$(date -R)"
   printf '\n.\r\nMAIL FROM:<ventas@otro.test>\r\nRCPT TO:<pedro@lab.test>\r\nDATA\r\n'
   printf 'From: <ventas@otro.test>\r\nSubject: Correo de CONTRABANDO %s\r\n\r\nNo deberia existir como correo aparte.\r\n' "$TS"
   printf '\r\n.\r\n'
