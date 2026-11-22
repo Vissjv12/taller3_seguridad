@@ -7,7 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN echo "postfix postfix/main_mailer_type select No configuration" | debconf-set-selections \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
-      postfix dovecot-core dovecot-imapd dovecot-lmtpd \
+      postfix dovecot-core dovecot-imapd dovecot-lmtpd dovecot-sieve \
       ca-certificates openssl procps \
  && rm -rf /var/lib/apt/lists/*
 

@@ -1,0 +1,6 @@
+$TTL 30
+@ IN SOA ns.lab.test. hostmaster.lab.test. (
+  2026112201 60 30 600 10 )
+  IN NS ns.lab.test.
+  ; HELO de la demo de spam: spammer.example está en la lista local.
+spammer.example IN A 127.0.0.2

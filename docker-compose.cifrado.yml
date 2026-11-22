@@ -1,0 +1,6 @@
+# Override opcional: buzones sobre un volumen LUKS montado en buzones-cifrado/.
+# Uso: export COMPOSE_FILE=docker-compose.yml:docker-compose.cifrado.yml
+services:
+  mail:
+    volumes:
+      - ./buzones-cifrado:/var/mail/vhosts

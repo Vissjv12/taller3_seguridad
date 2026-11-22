@@ -91,6 +91,8 @@ no es compatible con su versión; ClamAV arranca `clamd`, que falla si su config
 | **Mínimo privilegio** | `mail` solo ve `secrets/mail/`; `rspamd` solo `secrets/dkim/` (y copia solo la clave activa); `dns` solo las claves públicas. `cap_drop: ALL` + capacidades mínimas en `dns` y `rspamd`; `no-new-privileges` en todos | `evidencias-config.sh` (montajes y capacidades) |
 | **Rotación de secretos** | DKIM (selectores), certificado TLS (clave nueva), contraseñas | Demo 6.4 y 6.5 del README |
 | **Antivirus** (integrado) | ClamAV obligatorio: Rspamd depende de su healthcheck; `antivirus.conf` siempre activo; `force_actions` devuelve 451 si no puede analizar; firma local EICAR de respaldo | D9 |
+| **Antispam** | Umbrales 10/4 en `actions.conf`; Sieve mueve a `Junk` lo marcado con `X-Spam: Yes`; DNSBL local `bl.lab.test` en el bind9 (solo `spammer.example`), aplicada con `force_actions` | Demo: HELO `spammer.example` → 554; spam moderado → `Junk` |
+| **Cifrado en reposo** (opcional) | LUKS2 sobre `buzones.img`; `docker-compose.cifrado.yml` monta ese volumen; `iniciar.sh` comprueba que esté montado | `cifrar-buzones.sh estado`; requiere root (no ejecutado en esta sesión) |
 
 **Por qué fail2ban no:** en contenedores tendría que leer los logs de Docker y bloquear en
 `DOCKER-USER`, con más piezas que fallen. Los límites de Postfix y Dovecot cubren el mismo
@@ -128,8 +130,12 @@ tránsito o en colas fallarían DMARC. Todo esto se validó en vivo.
   intentar entregar correo (lo frenan SPF/DKIM/DMARC, Rspamd y los límites) y, durante la demo
   con DMARC apagado, un correo podría colarse. En un servidor real el 25 también va abierto:
   la restricción por IP no es un patrón de producción.
-- **Sin Redis** no hay aprendizaje bayesiano ni greylisting.
-- **Sin reputación externa** (listas negras, hashes compartidos): requieren Internet.
+- **Sin Redis** no hay aprendizaje bayesiano, greylisting ni rate-limit propio: el antispam se
+  queda en heurísticas, umbrales y una DNSBL local.
+- **Sin reputación externa** (RBL/URIBL, hashes compartidos): requieren Internet; la lista local
+  `bl.lab.test` es solo una demostración.
+- **El cifrado en reposo es opcional**: si no se monta el volumen LUKS, el buzón queda en claro
+  (lo necesita la actividad 9), y aun montado root puede leerlo.
 - **Los límites de fuerza bruta frenan, no bloquean**: un atacante paciente puede seguir
   probando despacio. Contraseñas largas (mínimo 10 caracteres, exigido por `crear-usuarios.sh`) siguen siendo la defensa principal.
 - **Los contenedores tienen el sistema de archivos escribible**: un atacante con ejecución

@@ -30,7 +30,7 @@ dos PCs en red (en clase)**: solo cambia el modo.
 6. [Demostraciones para la presentación](#6-demostraciones-para-la-presentación)
 7. [Actividades del taller y evidencias](#7-actividades-del-taller-y-evidencias)
 8. [Capturas de tráfico](#8-capturas-de-tráfico)
-9. [Antivirus (ClamAV)](#9-antivirus-clamav)
+9. [Antivirus, antispam y cifrado en reposo](#9-antivirus-antispam-y-cifrado-en-reposo)
 10. [Entregable](#10-entregable)
 11. [Comandos útiles y problemas frecuentes](#11-comandos-útiles-y-problemas-frecuentes)
 12. [Estructura del repositorio](#12-estructura-del-repositorio)
@@ -359,7 +359,9 @@ Igual con `port 993` y `port 25`. Filtro de Wireshark: `smtp || tls`.
 
 ---
 
-## 9. Antivirus (ClamAV)
+## 9. Antivirus, antispam y cifrado en reposo
+
+### Antivirus (ClamAV)
 
 El antivirus es **parte del servicio**, no un extra: `clamav-lab` arranca siempre y Rspamd
 depende de su healthcheck. Si Rspamd no puede analizar un mensaje (clamd caído o arrancando),
@@ -378,6 +380,43 @@ docker compose logs clamav | head     # version y firmas cargadas
 - Las firmas quedan congeladas en la fecha de construcción (el laboratorio no tiene Internet).
 - No se desactiva por configuración: para trabajar sin antivirus hay que editar
   `docker-compose.yml` y `rspamd/local.d/`.
+
+### Antispam
+
+Sin Internet no hay listas externas ni Bayes, así que el laboratorio usa lo que sí puede:
+
+- **Heurísticas de Rspamd** (asunto en mayúsculas, cabeceras raras, HELO/hostname) y
+  **autenticación** (SPF/DKIM/DMARC): lo que suplanta `lab.test` se rechaza.
+- **Umbrales** en `rspamd/local.d/actions.conf`: desde **4** se añade `X-Spam`; desde **10** se rechaza.
+- **Entrega a Junk**: Dovecot usa Sieve (`mail/config/dovecot/default.sieve`) y mueve a `Junk`
+  lo que lleva `X-Spam: Yes`, sin depender de reglas del cliente.
+- **DNSBL local**: bind9 publica `bl.lab.test`; solo `spammer.example` está listado. Un cliente
+  que se anuncia con ese HELO se rechaza (`554 … lista negra local`). Es una demostración de
+  reputación sin Internet; en un servidor real serían RBL públicas.
+
+Para verlo: envíen basura con `EHLO spammer.example` (rechazo) o un asunto muy gritón (acaba en Junk).
+Límite: sin Redis no hay Bayes, greylisting ni rate-limit propio, y un spam bien redactado
+puede quedar en la bandeja; bajar el umbral aumenta la protección y los falsos positivos.
+
+### Cifrado en reposo (opcional)
+
+Por defecto el buzón está en un volumen Docker **sin cifrar** (la actividad 9 lo necesita así).
+Si quieren cifrarlo en el host:
+
+```bash
+sudo apt install cryptsetup-bin              # una vez
+sudo scripts/cifrar-buzones.sh crear 2G      # crea buzones.img y lo monta
+sudo scripts/cifrar-buzones.sh migrar        # copia los buzones actuales
+export COMPOSE_FILE=docker-compose.yml:docker-compose.cifrado.yml
+scripts/iniciar.sh
+```
+
+- Tras reiniciar: `sudo scripts/cifrar-buzones.sh abrir` antes de `scripts/iniciar.sh`
+  (el script comprueba que esté montado).
+- `sudo scripts/cifrar-buzones.sh cerrar` con el correo parado.
+- Protege ante robo del disco, copias del volumen o backups. **Con el volumen montado, root
+  puede leer el buzón**: no es cifrado extremo a extremo.
+- `buzones.img` y `buzones-cifrado/` están en `.gitignore`.
 
 ---
 
@@ -412,6 +451,8 @@ grep -rIl "PRIVATE KEY" . --exclude-dir=.git --exclude-dir=secrets --exclude-dir
 | Aplicar cambios en `dns/config/` | `docker compose restart dns` |
 | Cambios en un `Dockerfile` o `entrypoint.sh` | `scripts/iniciar.sh` (reconstruye) |
 | Actualizar las imágenes base | `docker compose build --pull` (necesita Internet); háganlo antes de la entrega o cada cierto tiempo |
+| Estado del cifrado en reposo | `sudo scripts/cifrar-buzones.sh estado` |
+| Abrir / cerrar el buzón cifrado | `sudo scripts/cifrar-buzones.sh abrir` / `cerrar` (con el correo parado) |
 | Logs en vivo | `docker compose logs -f mail rspamd dns` |
 | Estado de DMARC | `scripts/dmarc.sh estado` |
 | Detener todo (se conservan buzones) | `docker compose down` |
@@ -442,11 +483,12 @@ grep -rIl "PRIVATE KEY" . --exclude-dir=.git --exclude-dir=secrets --exclude-dir
 ```
 taller3_seguridad/
 ├── docker-compose.yml          4 servicios (ClamAV incluido), red 172.30.53.0/24, límites y privilegios
+├── docker-compose.cifrado.yml  Override opcional: buzones sobre LUKS
 ├── .env.example                Referencia; el .env real lo escribe scripts/modo.sh
 ├── docs/DISENO.md              Decisiones, límites, tramos y rúbrica
 ├── mail/                       Postfix + Dovecot (Dockerfile, entrypoint, config/)
-├── rspamd/                     local.d/ (DKIM, DMARC, antivirus, force_actions), override.d/, rspamd.local.lua (regla propia)
-├── dns/                        bind9: zona lab.test (SPF, DKIM, DMARC on/off)
+├── rspamd/                     local.d/ (DKIM, DMARC, antivirus, antispam, force_actions), override.d/, rspamd.local.lua
+├── dns/                        bind9: zona lab.test (SPF, DKIM, DMARC on/off) y DNSBL local bl.lab.test
 ├── clamav/                     ClamAV (firmas oficiales + respaldo EICAR)
 ├── scripts/
 │   ├── modo.sh                 casa | clase | cliente | estado
@@ -462,12 +504,13 @@ taller3_seguridad/
 │   ├── crear-ca.sh  crear-usuarios.sh  crear-dkim.sh   (los usa iniciar.sh)
 │   ├── lib-dkim.sh             Auxiliar: genera claves DKIM (crear-dkim · rotar-dkim)
 │   ├── firewall-lab.sh         PC 1 · DOCKER-USER (lo usa iniciar.sh)
+│   ├── cifrar-buzones.sh       PC 1 · cifrado en reposo opcional (LUKS)
 │   ├── ver-buzon.sh            PC 1 · actividad 9
 │   └── evidencias-config.sh    PC 1 · versiones y configuración efectiva
 └── entregable/                 (lo crea el equipo) informe, diagrama y presentación
 
 Generados en cada equipo, fuera de Git:
-  .env  certs/  secrets/mail/  secrets/dkim/  dkim-publica/  ca-privada/  evidencias/
+  .env  certs/  secrets/mail/  secrets/dkim/  dkim-publica/  ca-privada/  evidencias/  buzones.img  buzones-cifrado/
 ```
 
 ### Flujo de Git

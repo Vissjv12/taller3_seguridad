@@ -27,6 +27,10 @@ install -m 0644 -o root -g root "$CFG/dovecot/dovecot.conf" /etc/dovecot/dovecot
 install -d -m 0700 -o root -g root /etc/ssl/lab/private
 install -m 0600 -o root -g root "$SEC/mail.key" /etc/ssl/lab/private/mail.key
 install -m 0640 -o root -g dovecot "$SEC/users.passwd" /etc/dovecot/users
+install -d -m 0755 -o vmail -g vmail /var/lib/dovecot/sieve
+install -m 0644 -o root -g root "$CFG/dovecot/default.sieve" /var/lib/dovecot/sieve/default.sieve
+sievec /var/lib/dovecot/sieve/default.sieve
+chown vmail:vmail /var/lib/dovecot/sieve/default.sieve.svbin 2>/dev/null || true
 
 # --- Buzones
 chown vmail:vmail /var/mail/vhosts

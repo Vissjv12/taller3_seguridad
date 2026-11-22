@@ -22,6 +22,11 @@ docker info >/dev/null 2>&1 || fallo "Docker no responde. ¿Están en el grupo d
 [ -f .env ] || fallo "falta .env. Ejecuten primero: scripts/modo.sh casa  (o: scripts/modo.sh clase)"
 set -a; . ./.env; set +a
 echo "Modo: ${MODO:-?}   LAB_IP: $LAB_IP"
+case "${COMPOSE_FILE:-}" in
+  *cifrado*)
+    mountpoint -q buzones-cifrado || fallo "El volumen cifrado no está montado. Ejecuten: sudo scripts/cifrar-buzones.sh abrir"
+    ;;
+esac
 chmod +x scripts/*.sh 2>/dev/null || true
 
 paso "2/5 Secretos (solo se crean los que faltan)"
