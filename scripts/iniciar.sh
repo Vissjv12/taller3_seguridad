@@ -17,8 +17,8 @@ fallo() { echo "${ROJO}ERROR: $*${NORMAL}"; exit 1; }
 
 paso "1/5 Comprobaciones"
 for c in docker openssl; do command -v $c >/dev/null || fallo "falta '$c' (ver README, requisitos)"; done
-docker compose version >/dev/null 2>&1 || fallo "falta Docker Compose v2 (paquete docker-compose-v2)"
-docker info >/dev/null 2>&1 || fallo "Docker no responde. ¿Están en el grupo docker? (sudo usermod -aG docker \$USER y reiniciar sesión)"
+sudo docker compose version >/dev/null 2>&1 || fallo "falta Docker Compose v2 (paquete docker-compose-v2)"
+sudo docker info >/dev/null 2>&1 || fallo "Docker no responde o no hay permiso: sin grupo docker, los scripts usan sudo. Comprueben: sudo docker info"
 [ -f .env ] || fallo "falta .env. Ejecuten primero: scripts/modo.sh casa  (o: scripts/modo.sh clase)"
 set -a; . ./.env; set +a
 echo "Modo: ${MODO:-?}   LAB_IP: $LAB_IP"
@@ -28,6 +28,11 @@ case "${COMPOSE_FILE:-}" in
     ;;
 esac
 chmod +x scripts/*.sh 2>/dev/null || true
+if [ -n "${COMPOSE_FILE:-}" ]; then
+  COMPOSE=(sudo COMPOSE_FILE="$COMPOSE_FILE" docker compose)
+else
+  COMPOSE=(sudo docker compose)
+fi
 
 paso "2/5 Secretos (solo se crean los que faltan)"
 "$S/crear-ca.sh"
@@ -38,12 +43,12 @@ echo "CA: $(openssl x509 -in certs/ca.crt -noout -subject | sed 's/.*CN *= *//')
 echo "Certificado del servidor válido hasta: $(openssl x509 -in certs/mail.crt -noout -enddate | cut -d= -f2)"
 
 paso "3/5 Contenedores (la primera vez descarga las firmas de ClamAV: varios minutos)"
-if ! docker compose up -d --build --wait; then
-  docker compose ps
-  fallo "algún contenedor no arrancó. Revisen: docker compose logs <servicio>"
+if ! "${COMPOSE[@]}" up -d --build --wait; then
+  "${COMPOSE[@]}" ps
+  fallo "algún contenedor no arrancó. Revisen: sudo docker compose logs <servicio>"
 fi
-docker compose ps --format 'table {{.Name}}\t{{.Status}}'
-docker compose exec -T mail postconf -h smtpd_forbid_bare_newline | grep -qx normalize \
+"${COMPOSE[@]}" ps --format 'table {{.Name}}\t{{.Status}}'
+"${COMPOSE[@]}" exec -T mail postconf -h smtpd_forbid_bare_newline | grep -qx normalize \
   || fallo "Postfix no soporta smtpd_forbid_bare_newline=normalize (¿versión < 3.7.10?). Actualicen 'debian:12-slim' o quiten esa opción de main.cf"
 
 paso "4/5 Firewall del laboratorio (pide la contraseña de sudo)"

@@ -48,6 +48,6 @@ echo "Certificado del servidor emitido:"
 openssl x509 -in certs/mail.crt -noout -subject -issuer -serial -dates -ext subjectAltName
 [ -n "$ANTES" ] && echo "Serie anterior: $ANTES  (reemplazada)"
 
-if [ "${1:-}" != "--sin-reinicio" ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx mail-lab; then
-  docker compose restart mail >/dev/null && echo "Contenedor mail reiniciado con el certificado nuevo."
+if [ "${1:-}" != "--sin-reinicio" ] && sudo docker ps --format '{{.Names}}' 2>/dev/null | grep -qx mail-lab; then
+  sudo docker compose restart mail >/dev/null && echo "Contenedor mail reiniciado con el certificado nuevo."
 fi

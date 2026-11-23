@@ -32,7 +32,7 @@ done
 install -m 600 "$TMP" "$SALIDA"; rm -f "$TMP"
 echo "Guardado en $SALIDA (fuera de Git)."
 
-if docker ps --format '{{.Names}}' 2>/dev/null | grep -qx mail-lab; then
-  docker compose restart mail >/dev/null && echo "Contenedor mail reiniciado: contraseñas nuevas activas."
+if sudo docker ps --format '{{.Names}}' 2>/dev/null | grep -qx mail-lab; then
+  sudo docker compose restart mail >/dev/null && echo "Contenedor mail reiniciado: contraseñas nuevas activas."
   echo "Actualicen la contraseña guardada en Thunderbird."
 fi

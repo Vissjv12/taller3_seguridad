@@ -5,12 +5,12 @@
 #  de un fin de DATA falso <LF>.<CR><LF>.
 #
 #  Demo "antes" (en el PC 1, desactivar la protección temporalmente):
-#    docker compose exec mail postconf -e smtpd_forbid_bare_newline=no smtpd_forbid_unauth_pipelining=no
-#    docker compose exec mail postfix reload
+#    sudo docker compose exec mail postconf -e smtpd_forbid_bare_newline=no smtpd_forbid_unauth_pipelining=no
+#    sudo docker compose exec mail postfix reload
 #  -> este script muestra DOS correos aceptados (el escondido pasó).
 #
 #  Demo "después" (restaurar la configuración del repositorio):
-#    docker compose restart mail
+#    sudo docker compose restart mail
 #  -> UN solo correo aceptado: el texto escondido queda dentro del primero.
 # =====================================================================
 set -uo pipefail

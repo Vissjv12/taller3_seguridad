@@ -91,6 +91,7 @@ no es compatible con su versión; ClamAV arranca `clamd`, que falla si su config
 | **Mínimo privilegio** | `mail` solo ve `secrets/mail/`; `rspamd` solo `secrets/dkim/` (y copia solo la clave activa); `dns` solo las claves públicas. `cap_drop: ALL` + capacidades mínimas en `dns` y `rspamd`; `no-new-privileges` en todos | `evidencias-config.sh` (montajes y capacidades) |
 | **Rotación de secretos** | DKIM (selectores), certificado TLS (clave nueva), contraseñas | Demo 6.4 y 6.5 del README |
 | **Antivirus** (integrado) | ClamAV obligatorio: Rspamd depende de su healthcheck; `antivirus.conf` siempre activo; `force_actions` devuelve 451 si no puede analizar; firma local EICAR de respaldo | D9 |
+| **Acceso a Docker sin grupo** | Sin grupo `docker` (equivale a root); los scripts usan `sudo docker` solo para el comando; `iniciar.sh` conserva `COMPOSE_FILE` al elevar | `sudo docker info`; los ficheros generados siguen siendo del usuario |
 | **Antispam** | Umbrales 10/4 en `actions.conf`; Sieve mueve a `Junk` lo marcado con `X-Spam: Yes`; DNSBL local `bl.lab.test` en el bind9 (solo `spammer.example`), aplicada con `force_actions` | Demo: HELO `spammer.example` → 554; spam moderado → `Junk` |
 | **Cifrado en reposo** (opcional) | LUKS2 sobre `buzones.img`; `docker-compose.cifrado.yml` monta ese volumen; `iniciar.sh` comprueba que esté montado | `cifrar-buzones.sh estado`; requiere root (no ejecutado en esta sesión) |
 

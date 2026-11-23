@@ -73,6 +73,6 @@ if grep -qE "^S: 250 .*queued" "$OUT"; then
   echo "   Ábranlo en Thunderbird (Ctrl+U) y revisen Authentication-Results y X-Spamd-Result."
 elif grep -qE "^S: 5[0-9][0-9]" "$OUT"; then
   echo -e "\e[32m>> RECHAZADO en la sesión SMTP: el correo falso nunca llegó al buzón.\e[0m"
-  echo "   En el PC 1: docker compose logs rspamd | grep forced   -> 'Action set by DMARC'"
+  echo "   En el PC 1: sudo docker compose logs rspamd | grep forced   -> 'Action set by DMARC'"
 fi
 echo "Evidencia: $OUT"

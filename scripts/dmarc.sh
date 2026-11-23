@@ -3,4 +3,4 @@
 # Uso: scripts/dmarc.sh on | off | estado
 set -euo pipefail
 cd "$(dirname "$0")/.."
-docker compose exec -T dns lab-dmarc "${1:-estado}"
+sudo docker compose exec -T dns lab-dmarc "${1:-estado}"

@@ -20,9 +20,9 @@ cd "$(dirname "$0")/.."
 ACTIVO=$(cat dkim-publica/activo)
 
 recargar() {
-  if docker ps --format '{{.Names}}' | grep -qx dns-lab; then
-    docker compose exec -T dns lab-recargar >/dev/null
-    docker compose restart rspamd >/dev/null
+  if sudo docker ps --format '{{.Names}}' | grep -qx dns-lab; then
+    sudo docker compose exec -T dns lab-recargar >/dev/null
+    sudo docker compose restart rspamd >/dev/null
     echo "DNS recargado y Rspamd reiniciado."
   fi
 }
@@ -30,10 +30,10 @@ recargar() {
 estado() {
   echo "Selector activo (firma): $(cat dkim-publica/activo)"
   echo "Publicados en el DNS:    $(ls dkim-publica/*.txt | xargs -n1 basename | sed 's/\.txt$//' | tr '\n' ' ')"
-  if docker ps --format '{{.Names}}' | grep -qx dns-lab; then
+  if sudo docker ps --format '{{.Names}}' | grep -qx dns-lab; then
     for t in dkim-publica/*.txt; do
       s=$(basename "$t" .txt)
-      r=$(docker compose exec -T dns dig @127.0.0.1 +short TXT "$s._domainkey.lab.test" | cut -c1-40)
+      r=$(sudo docker compose exec -T dns dig @127.0.0.1 +short TXT "$s._domainkey.lab.test" | cut -c1-40)
       echo "  $s._domainkey.lab.test -> ${r:-(no responde)}..."
     done
   fi

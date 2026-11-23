@@ -7,10 +7,10 @@ case "$U" in ana|pedro) ;; *) echo "Usuario no válido: $U (use ana o pedro)"; e
 DIR=/var/mail/vhosts/lab.test/$U/Maildir
 
 echo "=== Archivos en el buzón de $U ==="
-docker exec mail-lab bash -c "ls -l $DIR/new $DIR/cur 2>/dev/null"
+sudo docker exec mail-lab bash -c "ls -l $DIR/new $DIR/cur 2>/dev/null"
 echo
 echo "=== Último mensaje, tal como está guardado en disco ==="
-docker exec mail-lab bash -c "ls -t $DIR/new/* $DIR/cur/* 2>/dev/null | head -1 | xargs cat"
+sudo docker exec mail-lab bash -c "ls -t $DIR/new/* $DIR/cur/* 2>/dev/null | head -1 | xargs cat"
 echo
 echo ">> Observen: el cuerpo está en claro y las cabeceras Received: indican"
 echo ">> que llegó por TLS. TLS protegió el viaje, no el almacenamiento."

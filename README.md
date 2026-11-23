@@ -46,20 +46,23 @@ y las firmas del antivirus). El antivirus usa **1–1,5 GB de RAM** adicionales.
 sudo apt update
 # Ubuntu: el plugin de Compose v2 viene en el paquete docker-compose-v2.
 sudo apt install -y docker.io docker-compose-v2 git openssl netcat-openbsd thunderbird tcpdump wireshark
-sudo usermod -aG docker $USER
-# Cerrar sesión y volver a entrar (o reiniciar). Comprobar:
-docker run --rm hello-world
-docker compose version          # debe responder v2.x
+# Comprobar (Docker se usa con sudo; no hace falta grupo docker):
+sudo docker run --rm hello-world
+sudo docker compose version          # debe responder v2.x
 
 git clone https://github.com/Vissjv12/taller3_seguridad.git
 cd taller3_seguridad
 chmod +x scripts/*.sh       # necesario si los archivos se subieron desde la web de GitHub
 ```
 
+> **No añadan su usuario al grupo `docker`**: equivale a root. Los scripts llaman a
+> Docker con `sudo` cuando hace falta (solo el comando, no todo el script). En los
+> comandos manuales de esta guía, antepongan `sudo`.
+
 > **Debian:** el paquete `docker-compose-v2` solo existe en Ubuntu. En Debian 12 no hay
 > plugin v2 en `apt`: instalen Docker y el plugin de Compose desde el
 > [repositorio oficial](https://docs.docker.com/engine/install/debian/) y después el resto
-> de paquetes con `apt`. En ambos casos, `docker compose version` debe responder v2.x.
+> de paquetes con `apt`. En ambos casos, `sudo docker compose version` debe responder v2.x.
 
 > **Todos los comandos de esta guía se ejecutan desde la carpeta `taller3_seguridad`.**
 
@@ -92,7 +95,7 @@ Después, configuren Thunderbird con **las dos cuentas en el mismo programa** ([
 > puerto publicado por Docker, el servidor ve la conexión como si viniera de `172.30.53.1`
 > (la puerta de enlace de la red Docker), que **no** está autorizada por el SPF (`127.0.0.1`).
 > Por eso el "ataque" se comporta igual que desde el PC 2. Pueden comprobarlo con
-> `docker compose logs mail | grep "connect from"`.
+> `sudo docker compose logs mail | grep "connect from"`.
 
 **Al día siguiente:** `scripts/iniciar.sh` (los buzones y secretos se conservan).
 
@@ -107,7 +110,7 @@ pública del PC 1. Así ninguna clave privada pasa de un equipo a otro.
 
 - PC 1: `scripts/iniciar.sh` funcionando y `scripts/probar.sh` en verde. Las imágenes quedan
   construidas, así que en clase no hace falta Internet.
-- Respaldo opcional: `docker save taller3/mail:local taller3/rspamd:local taller3/dns:local taller3/clamav:local -o imagenes-taller3.tar` (a un USB).
+- Respaldo opcional: `sudo docker save taller3/mail:local taller3/rspamd:local taller3/dns:local taller3/clamav:local -o imagenes-taller3.tar` (a un USB).
 - PC 2: `git pull` y `scripts/demo-suplantacion.sh` disponible.
 - Los dos PCs en la **misma red** en clase (la misma Wi-Fi). Si la red de la universidad
   aísla a los equipos entre sí, usen el hotspot de un celular.
@@ -133,7 +136,7 @@ use el milter de Rspamd (11332). El puerto 25 queda abierto a la red del grupo (
 solo en `127.0.0.1`) y lo filtran SPF/DKIM/DMARC, Rspamd y los límites.
 
 > **Las dos garantías del firewall (salida bloqueada y milter restringido) las aplica
-> `scripts/firewall-lab.sh`, que necesita root.** Arrancar solo con `docker compose up`
+> `scripts/firewall-lab.sh`, que necesita root.** Arrancar solo con `sudo docker compose up`
 > deja el milter y la salida sin restringir: usen `scripts/iniciar.sh` o ejecuten el script.
 
 **Si `scp` no funciona** (el PC 1 sin servidor SSH): copien `certs/ca.crt` con un USB, o
@@ -235,7 +238,7 @@ Cada ejecución crea `evidencias/pruebas-FECHA/` con la salida cruda de cada pru
 > - **D2 y D3 fallan a propósito con DMARC desactivado** (`scripts/dmarc.sh off`): es la demo "antes".
 > - **D10 va al final** porque deja a ese equipo frenado ~1 minuto: esperen antes de usar Thunderbird.
 > - **A5-993:** Dovecot solo cierra la conexión; la evidencia fuerte está en
->   `docker compose logs mail | grep "unsupported protocol"`.
+>   `sudo docker compose logs mail | grep "unsupported protocol"`.
 
 ---
 
@@ -252,7 +255,7 @@ Comandos marcados **PC 1** o **PC 2**. En casa, todos en el mismo PC.
 | 3 | | Thunderbird de Pedro: llega "de Ana". Ctrl+U: `dmarc=none`, `spf=fail` |
 | 4 | `scripts/dmarc.sh on` | |
 | 5 | | `scripts/demo-suplantacion.sh` → **554 rechazado** |
-| 6 | `docker compose logs rspamd \| grep forced` → `Action set by DMARC` | |
+| 6 | `sudo docker compose logs rspamd \| grep forced` → `Action set by DMARC` | |
 | 7 | | `scripts/demo-suplantacion.sh cabecera` → solo el `From:` falso: también rechazado |
 
 ### 6.2 Suplantación interna (usuario autenticado)
@@ -272,9 +275,9 @@ Son dos capas complementarias: Postfix ata el **sobre** al usuario y Rspamd ata 
 
 | # | PC 1 | PC 2 |
 |---|---|---|
-| 1 | `docker compose exec mail postconf -e smtpd_forbid_bare_newline=no smtpd_forbid_unauth_pipelining=no` y `docker compose exec mail postfix reload` (el valor por defecto en Postfix < 3.9) | |
+| 1 | `sudo docker compose exec mail postconf -e smtpd_forbid_bare_newline=no smtpd_forbid_unauth_pipelining=no` y `sudo docker compose exec mail postfix reload` (el valor por defecto en Postfix < 3.9) | |
 | 2 | | `scripts/demo-smuggling.sh` → **VULNERABLE: 2 correos** (el "CONTRABANDO" llega aparte) |
-| 3 | `docker compose restart mail` (vuelve a la configuración del repositorio) | |
+| 3 | `sudo docker compose restart mail` (vuelve a la configuración del repositorio) | |
 | 4 | | `scripts/demo-smuggling.sh` → **PROTEGIDO: 1 correo** |
 
 ### 6.4 Firma DKIM y rotación de claves (PC 1)
@@ -368,7 +371,7 @@ depende de su healthcheck. Si Rspamd no puede analizar un mensaje (clamd caído 
 **no lo acepta**: devuelve `451 4.7.1` y el cliente lo reintenta. Nunca entra correo sin analizar.
 
 ```bash
-docker compose logs clamav | head     # version y firmas cargadas
+sudo docker compose logs clamav | head     # version y firmas cargadas
 ```
 
 - La primera construcción descarga las firmas oficiales (unos minutos, ~400 MB) y necesita
@@ -376,7 +379,7 @@ docker compose logs clamav | head     # version y firmas cargadas
 - La prueba D9 usa **EICAR**, el archivo de prueba estándar de los antivirus: es inofensivo.
   Se detecta también renombrado (`.pdf`) o dentro de un `.zip`.
 - Si la descarga de firmas falla al construir, la imagen queda con una **firma local solo
-  para EICAR** y el log lo avisa. Para reintentar: `docker compose build --no-cache clamav`.
+  para EICAR** y el log lo avisa. Para reintentar: `sudo docker compose build --no-cache clamav`.
 - Las firmas quedan congeladas en la fecha de construcción (el laboratorio no tiene Internet).
 - No se desactiva por configuración: para trabajar sin antivirus hay que editar
   `docker-compose.yml` y `rspamd/local.d/`.
@@ -446,35 +449,35 @@ grep -rIl "PRIVATE KEY" . --exclude-dir=.git --exclude-dir=secrets --exclude-dir
 |---|---|
 | Arrancar o reparar todo | `scripts/iniciar.sh` |
 | Ver o cambiar el modo | `scripts/modo.sh estado` / `casa` / `clase` |
-| Aplicar cambios en `mail/config/` | `docker compose restart mail` |
-| Aplicar cambios en `rspamd/` | `docker compose restart rspamd` |
-| Aplicar cambios en `dns/config/` | `docker compose restart dns` |
+| Aplicar cambios en `mail/config/` | `sudo docker compose restart mail` |
+| Aplicar cambios en `rspamd/` | `sudo docker compose restart rspamd` |
+| Aplicar cambios en `dns/config/` | `sudo docker compose restart dns` |
 | Cambios en un `Dockerfile` o `entrypoint.sh` | `scripts/iniciar.sh` (reconstruye) |
-| Actualizar las imágenes base | `docker compose build --pull` (necesita Internet); háganlo antes de la entrega o cada cierto tiempo |
+| Actualizar las imágenes base | `sudo docker compose build --pull` (necesita Internet); háganlo antes de la entrega o cada cierto tiempo |
 | Estado del cifrado en reposo | `sudo scripts/cifrar-buzones.sh estado` |
 | Abrir / cerrar el buzón cifrado | `sudo scripts/cifrar-buzones.sh abrir` / `cerrar` (con el correo parado) |
-| Logs en vivo | `docker compose logs -f mail rspamd dns` |
+| Logs en vivo | `sudo docker compose logs -f mail rspamd dns` |
 | Estado de DMARC | `scripts/dmarc.sh estado` |
-| Detener todo (se conservan buzones) | `docker compose down` |
-| Empezar de cero (**borra los buzones**) | `docker compose down -v` |
+| Detener todo (se conservan buzones) | `sudo docker compose down` |
+| Empezar de cero (**borra los buzones**) | `sudo docker compose down -v` |
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
 | `Falta LAB_IP` / falta `.env` | No se eligió el modo | `scripts/modo.sh casa` (o `clase`) |
-| `iniciar.sh`: "Docker no responde" | El usuario no está en el grupo `docker` | `sudo usermod -aG docker $USER` y reiniciar sesión |
-| Un contenedor no queda "healthy" | Error de configuración o falta un secreto | `docker compose logs <servicio>`; repetir `scripts/iniciar.sh` |
+| "Docker no responde" o "permission denied" | Sin grupo `docker` hace falta sudo | Los scripts lo usan; comprueben `sudo docker info` |
+| Un contenedor no queda "healthy" | Error de configuración o falta un secreto | `sudo docker compose logs <servicio>`; repetir `scripts/iniciar.sh` |
 | `address already in use` en el puerto 25 | Hay otro servidor de correo en el PC (exim, postfix) | `sudo systemctl disable --now exim4 postfix` |
 | `comprobar-conexion.sh`: TLS no verifica | La CA local no es la del servidor | En clase, traer la `ca.crt` del PC 1 |
 | El PC 2 no llega a ningún puerto | Redes distintas o red que aísla equipos | Misma Wi-Fi o hotspot; `scripts/comprobar-conexion.sh` |
 | `451 4.7.1 Service unavailable` al enviar | Rspamd todavía arrancando (el correo se reintenta) | Esperar unos segundos |
-| `451 4.7.1 Antivirus no disponible` | ClamAV arrancando o caído; el correo se reintenta | `docker compose ps clamav`; `docker compose logs clamav` |
+| `451 4.7.1 Antivirus no disponible` | ClamAV arrancando o caído; el correo se reintenta | `sudo docker compose ps clamav`; `sudo docker compose logs clamav` |
 | Thunderbird advierte del certificado | CA no importada en **Thunderbird** o CA de otro equipo | Sección 4, paso 1. No aceptar la excepción |
 | `535 Authentication failed` | Contraseña o usuario sin `@lab.test` | Revisar; cambiar con `scripts/crear-usuarios.sh` |
 | `421 too many errors` o envíos frenados | Se acaba de ejecutar D10 (fuerza bruta) | Esperar 1 minuto |
 | `553 not owned by user` desde Thunderbird | Identidad con una dirección distinta de la cuenta | Usar la identidad de la propia cuenta |
 | D2/D3 dicen "250 queued" | DMARC desactivado | `scripts/dmarc.sh on` |
 | Tras reiniciar el PC, el contenedor puede salir a Internet | Las reglas de iptables se pierden | `scripts/iniciar.sh` |
-| Se arrancó solo con `docker compose up` | El firewall no se aplicó: milter y salida sin restringir | `sudo scripts/firewall-lab.sh` (o `scripts/iniciar.sh`) |
+| Se arrancó solo con `sudo docker compose up` | El firewall no se aplicó: milter y salida sin restringir | `sudo scripts/firewall-lab.sh` (o `scripts/iniciar.sh`) |
 
 ---
 
