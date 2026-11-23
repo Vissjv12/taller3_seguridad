@@ -26,6 +26,3 @@ dkim-publica/
 *.pcapng
 tls-keylog*.txt
 
-# Cifrado en reposo opcional (scripts/cifrar-buzones.sh)
-buzones.img
-buzones-cifrado/

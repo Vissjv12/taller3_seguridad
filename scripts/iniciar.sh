@@ -22,17 +22,7 @@ sudo docker info >/dev/null 2>&1 || fallo "Docker no responde o no hay permiso: 
 [ -f .env ] || fallo "falta .env. Ejecuten primero: scripts/modo.sh casa  (o: scripts/modo.sh clase)"
 set -a; . ./.env; set +a
 echo "Modo: ${MODO:-?}   LAB_IP: $LAB_IP"
-case "${COMPOSE_FILE:-}" in
-  *cifrado*)
-    mountpoint -q buzones-cifrado || fallo "El volumen cifrado no está montado. Ejecuten: sudo scripts/cifrar-buzones.sh abrir"
-    ;;
-esac
 chmod +x scripts/*.sh 2>/dev/null || true
-if [ -n "${COMPOSE_FILE:-}" ]; then
-  COMPOSE=(sudo COMPOSE_FILE="$COMPOSE_FILE" docker compose)
-else
-  COMPOSE=(sudo docker compose)
-fi
 
 paso "2/5 Secretos (solo se crean los que faltan)"
 "$S/crear-ca.sh"
@@ -43,12 +33,12 @@ echo "CA: $(openssl x509 -in certs/ca.crt -noout -subject | sed 's/.*CN *= *//')
 echo "Certificado del servidor válido hasta: $(openssl x509 -in certs/mail.crt -noout -enddate | cut -d= -f2)"
 
 paso "3/5 Contenedores (la primera vez descarga las firmas de ClamAV: varios minutos)"
-if ! "${COMPOSE[@]}" up -d --build --wait; then
-  "${COMPOSE[@]}" ps
+if ! sudo docker compose up -d --build --wait; then
+  sudo docker compose ps
   fallo "algún contenedor no arrancó. Revisen: sudo docker compose logs <servicio>"
 fi
-"${COMPOSE[@]}" ps --format 'table {{.Name}}\t{{.Status}}'
-"${COMPOSE[@]}" exec -T mail postconf -h smtpd_forbid_bare_newline | grep -qx normalize \
+sudo docker compose ps --format 'table {{.Name}}\t{{.Status}}'
+sudo docker compose exec -T mail postconf -h smtpd_forbid_bare_newline | grep -qx normalize \
   || fallo "Postfix no soporta smtpd_forbid_bare_newline=normalize (¿versión < 3.7.10?). Actualicen 'debian:12-slim' o quiten esa opción de main.cf"
 
 paso "4/5 Firewall del laboratorio (pide la contraseña de sudo)"

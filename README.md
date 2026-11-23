@@ -30,7 +30,7 @@ dos PCs en red (en clase)**: solo cambia el modo.
 6. [Demostraciones para la presentación](#6-demostraciones-para-la-presentación)
 7. [Actividades del taller y evidencias](#7-actividades-del-taller-y-evidencias)
 8. [Capturas de tráfico](#8-capturas-de-tráfico)
-9. [Antivirus, antispam y cifrado en reposo](#9-antivirus-antispam-y-cifrado-en-reposo)
+9. [Antivirus y antispam](#9-antivirus-y-antispam)
 10. [Entregable](#10-entregable)
 11. [Comandos útiles y problemas frecuentes](#11-comandos-útiles-y-problemas-frecuentes)
 12. [Estructura del repositorio](#12-estructura-del-repositorio)
@@ -362,7 +362,7 @@ Igual con `port 993` y `port 25`. Filtro de Wireshark: `smtp || tls`.
 
 ---
 
-## 9. Antivirus, antispam y cifrado en reposo
+## 9. Antivirus y antispam
 
 ### Antivirus (ClamAV)
 
@@ -401,26 +401,6 @@ Para verlo: envíen basura con `EHLO spammer.example` (rechazo) o un asunto muy 
 Límite: sin Redis no hay Bayes, greylisting ni rate-limit propio, y un spam bien redactado
 puede quedar en la bandeja; bajar el umbral aumenta la protección y los falsos positivos.
 
-### Cifrado en reposo (opcional)
-
-Por defecto el buzón está en un volumen Docker **sin cifrar** (la actividad 9 lo necesita así).
-Si quieren cifrarlo en el host:
-
-```bash
-sudo apt install cryptsetup-bin              # una vez
-sudo scripts/cifrar-buzones.sh crear 2G      # crea buzones.img y lo monta
-sudo scripts/cifrar-buzones.sh migrar        # copia los buzones actuales
-export COMPOSE_FILE=docker-compose.yml:docker-compose.cifrado.yml
-scripts/iniciar.sh
-```
-
-- Tras reiniciar: `sudo scripts/cifrar-buzones.sh abrir` antes de `scripts/iniciar.sh`
-  (el script comprueba que esté montado).
-- `sudo scripts/cifrar-buzones.sh cerrar` con el correo parado.
-- Protege ante robo del disco, copias del volumen o backups. **Con el volumen montado, root
-  puede leer el buzón**: no es cifrado extremo a extremo.
-- `buzones.img` y `buzones-cifrado/` están en `.gitignore`.
-
 ---
 
 ## 10. Entregable
@@ -454,8 +434,6 @@ grep -rIl "PRIVATE KEY" . --exclude-dir=.git --exclude-dir=secrets --exclude-dir
 | Aplicar cambios en `dns/config/` | `sudo docker compose restart dns` |
 | Cambios en un `Dockerfile` o `entrypoint.sh` | `scripts/iniciar.sh` (reconstruye) |
 | Actualizar las imágenes base | `sudo docker compose build --pull` (necesita Internet); háganlo antes de la entrega o cada cierto tiempo |
-| Estado del cifrado en reposo | `sudo scripts/cifrar-buzones.sh estado` |
-| Abrir / cerrar el buzón cifrado | `sudo scripts/cifrar-buzones.sh abrir` / `cerrar` (con el correo parado) |
 | Logs en vivo | `sudo docker compose logs -f mail rspamd dns` |
 | Estado de DMARC | `scripts/dmarc.sh estado` |
 | Detener todo (se conservan buzones) | `sudo docker compose down` |
@@ -486,7 +464,6 @@ grep -rIl "PRIVATE KEY" . --exclude-dir=.git --exclude-dir=secrets --exclude-dir
 ```
 taller3_seguridad/
 ├── docker-compose.yml          4 servicios (ClamAV incluido), red 172.30.53.0/24, límites y privilegios
-├── docker-compose.cifrado.yml  Override opcional: buzones sobre LUKS
 ├── .env.example                Referencia; el .env real lo escribe scripts/modo.sh
 ├── docs/DISENO.md              Decisiones, límites, tramos y rúbrica
 ├── mail/                       Postfix + Dovecot (Dockerfile, entrypoint, config/)
@@ -507,13 +484,12 @@ taller3_seguridad/
 │   ├── crear-ca.sh  crear-usuarios.sh  crear-dkim.sh   (los usa iniciar.sh)
 │   ├── lib-dkim.sh             Auxiliar: genera claves DKIM (crear-dkim · rotar-dkim)
 │   ├── firewall-lab.sh         PC 1 · DOCKER-USER (lo usa iniciar.sh)
-│   ├── cifrar-buzones.sh       PC 1 · cifrado en reposo opcional (LUKS)
 │   ├── ver-buzon.sh            PC 1 · actividad 9
 │   └── evidencias-config.sh    PC 1 · versiones y configuración efectiva
 └── entregable/                 (lo crea el equipo) informe, diagrama y presentación
 
 Generados en cada equipo, fuera de Git:
-  .env  certs/  secrets/mail/  secrets/dkim/  dkim-publica/  ca-privada/  evidencias/  buzones.img  buzones-cifrado/
+  .env  certs/  secrets/mail/  secrets/dkim/  dkim-publica/  ca-privada/  evidencias/
 ```
 
 ### Flujo de Git
